@@ -19,6 +19,13 @@ app.add_middleware(
 )
 
 
+def _http_status(err: dict) -> int:
+    """Map internal error code to HTTP status code."""
+    if err.get("code") == "RATE_LIMITED":
+        return 429
+    return 400
+
+
 @app.get("/")
 async def root():
     return {"status": "ok", "service": "YouTube Transcript API"}
@@ -31,7 +38,7 @@ async def api_transcript(video_id: str, lang: str | None = None):
         return {"error": False, "data": segments}
     except ValueError as e:
         err = e.args[0]
-        raise HTTPException(status_code=400, detail=err)
+        raise HTTPException(status_code=_http_status(err), detail=err)
 
 
 @app.get("/api/languages/{video_id}")
@@ -41,9 +48,7 @@ async def api_languages(video_id: str):
         return {"error": False, "data": langs}
     except ValueError as e:
         err = e.args[0]
-        code = err.get("code", "UNKNOWN")
-        status = 429 if code == "RATE_LIMITED" else 400
-        raise HTTPException(status_code=status, detail=err)
+        raise HTTPException(status_code=_http_status(err), detail=err)
 
 
 @app.get("/api/export/{video_id}")
@@ -58,4 +63,4 @@ async def api_export(video_id: str, format: str = Query("txt"), lang: str | None
         )
     except ValueError as e:
         err = e.args[0]
-        raise HTTPException(status_code=400, detail=err)
+        raise HTTPException(status_code=_http_status(err), detail=err)

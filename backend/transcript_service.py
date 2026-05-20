@@ -61,8 +61,15 @@ def get_transcript(video_id: str, lang: str | None = None):
             {"text": s["text"], "start": s["start"], "duration": s["duration"]}
             for s in transcript
         ]
-    except ValueError:
-        raise  # Re-raise our own ValueError with the error dict
+    except ValueError as e:
+        err = e.args[0]
+        if isinstance(err, dict) and err.get("error"):
+            raise  # Our own contract ValueError — re-raise
+        raise ValueError({
+            "error": True,
+            "code": "UNKNOWN",
+            "message": str(e),
+        })
     except (NotTranslatable, TranslationLanguageNotAvailable) as e:
         raise ValueError({
             "error": True,
@@ -120,7 +127,6 @@ def export_transcript(video_id: str, format: str = "txt", lang: str | None = Non
     Returns:
         tuple[str, str]: (formatted_content, mime_type)
     """
-    segments = get_transcript(video_id, lang)
     fmt = FORMATTERS.get(format)
     if not fmt:
         raise ValueError({
@@ -128,6 +134,7 @@ def export_transcript(video_id: str, format: str = "txt", lang: str | None = Non
             "code": "INVALID_FORMAT",
             "message": f"Unsupported format: {format}. Use srt, txt, or json.",
         })
+    segments = get_transcript(video_id, lang)
 
     formatted = fmt.format_transcript(segments)
 
