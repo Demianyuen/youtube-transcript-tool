@@ -49,9 +49,8 @@ def get_transcript(video_id: str, lang: str | None = None):
     """
     try:
         languages = [lang] if lang else None
-        transcript = YouTubeTranscriptApi.get_transcript(
-            video_id, languages=languages
-        )
+        kwargs = {"languages": languages} if languages else {}
+        transcript = YouTubeTranscriptApi.get_transcript(video_id, **kwargs)
         if not transcript:
             raise ValueError({
                 "error": True,
