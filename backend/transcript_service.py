@@ -82,11 +82,11 @@ def get_transcript(video_id: str, lang: str | None = None):
         })
 
 
-def get_languages(video_id: str):
+def get_languages(video_id: str) -> list[dict]:
     """List available transcript languages for a video.
 
     Returns:
-        list[str]: Language codes (e.g. ['en', 'zh-Hant', 'ja'])
+        list[dict]: [{"code": str, "name": str, "generated": bool}, ...]
     """
     try:
         transcript_list = YouTubeTranscriptApi.list_transcripts(video_id)
@@ -101,6 +101,7 @@ def get_languages(video_id: str):
                     "name": t.language,
                     "generated": t.is_generated,
                 })
+        langs.sort(key=lambda x: (x["generated"], x["code"]))
         return langs
     except tuple(ERROR_MAP.keys()) as e:
         code, message = ERROR_MAP[type(e)]
@@ -114,7 +115,7 @@ def get_languages(video_id: str):
         })
 
 
-def export_transcript(video_id: str, format: str = "txt", lang: str | None = None):
+def export_transcript(video_id: str, format: str = "txt", lang: str | None = None) -> tuple[str, str]:
     """Fetch and format transcript for download.
 
     Returns:
@@ -129,11 +130,7 @@ def export_transcript(video_id: str, format: str = "txt", lang: str | None = Non
             "message": f"Unsupported format: {format}. Use srt, txt, or json.",
         })
 
-    # Convert our dict segments to the format the formatter expects
-    formatted = fmt.format_transcript([
-        {"text": s["text"], "start": s["start"], "duration": s["duration"]}
-        for s in segments
-    ])
+    formatted = fmt.format_transcript(segments)
 
     mime_types = {
         "srt": "text/plain; charset=utf-8",
